@@ -94,6 +94,29 @@ deques built differently compare `equal` as long as their sequences match.
 | `append : 'a deque * 'a deque -> 'a deque` | Concatenate. |
 | `equal : ('a * 'a -> bool) -> 'a deque * 'a deque -> bool` | Compare sequences. |
 
+## Example
+
+`make example` builds and runs [`examples/demo.sml`](examples/demo.sml), which
+builds a deque with `fromList`, pushes and pops both ends, indexes into it
+with `nth`, then reverses, maps, filters, and appends it, printing `toList`
+after each step (output is byte-identical under MLton and Poly/ML):
+
+```
+Deque built via fromList [1,2,3,4,5]:
+  toList        = [1,2,3,4,5]
+  size          = 5
+  pushFront 0   = [0,1,2,3,4,5]
+  pushBack 6    = [0,1,2,3,4,5,6]
+  popFront      = 0, rest = [1,2,3,4,5,6]
+  popBack       = 6, rest = [1,2,3,4,5]
+  nth d4 2      = SOME 3
+  nth d4 99     = NONE
+  rev           = [5,4,3,2,1]
+  map (*10)     = [10,20,30,40,50]
+  filter even   = [2,4]
+  append [7,8]  = [1,2,3,4,5,7,8]
+```
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
