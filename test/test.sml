@@ -235,6 +235,75 @@ fun run () =
         val q1 = D.fromList [1,2,3]
         val q2 = D.pushFront (1, D.pushBack (3, D.pushBack (2, D.empty)))
       in check "equal ignores representation" (D.equal eqI (q1, q2)) end
+
+    (* ---- properties (sml-check, seed 0wx1) ---- *)
+    val () = section "properties (sml-check, seed 0wx1)"
+    val seed : Check.seed = 0wx1
+    val smallInt = Check.choose (~1000, 1000)
+    val genList = Check.listOf smallInt
+    fun showIntList xs = "[" ^ String.concatWith "," (List.map Int.toString xs) ^ "]"
+    fun showPair (xs, ys) = showIntList xs ^ " / " ^ showIntList ys
+    fun showIntPair (x, xs) = Int.toString x ^ " / " ^ showIntList xs
+
+    (* fromList/toList round-trips. *)
+    val () =
+      Harness.check "prop: fromList/toList round-trips"
+        (case Check.quickCheck
+                (Check.forAll genList showIntList
+                   (fn xs => D.toList (D.fromList xs) = xs)) of
+             Check.Passed _ => true
+           | Check.Failed _ => false)
+
+    (* pushFront x d then popFront yields (x, d) back. *)
+    val () =
+      Harness.check "prop: pushFront x d; popFront = SOME (x, d)"
+        (case Check.quickCheck
+                (Check.forAll
+                   (Check.tuple2 (smallInt, genList)) showIntPair
+                   (fn (x, xs) =>
+                      let val d = D.fromList xs
+                      in case D.popFront (D.pushFront (x, d)) of
+                             SOME (y, d') => y = x andalso D.toList d' = xs
+                           | NONE => false
+                      end)) of
+             Check.Passed _ => true
+           | Check.Failed _ => false)
+
+    (* pushBack x d then popBack yields (x, d) back. *)
+    val () =
+      Harness.check "prop: pushBack x d; popBack = SOME (x, d)"
+        (case Check.quickCheck
+                (Check.forAll
+                   (Check.tuple2 (smallInt, genList)) showIntPair
+                   (fn (x, xs) =>
+                      let val d = D.fromList xs
+                      in case D.popBack (D.pushBack (x, d)) of
+                             SOME (y, d') => y = x andalso D.toList d' = xs
+                           | NONE => false
+                      end)) of
+             Check.Passed _ => true
+           | Check.Failed _ => false)
+
+    (* append's toList equals the concatenation of the two toLists. *)
+    val () =
+      Harness.check "prop: toList (append a b) = toList a @ toList b"
+        (case Check.quickCheck
+                (Check.forAll
+                   (Check.tuple2 (genList, genList)) showPair
+                   (fn (xs, ys) =>
+                      D.toList (D.append (D.fromList xs, D.fromList ys))
+                      = xs @ ys)) of
+             Check.Passed _ => true
+           | Check.Failed _ => false)
+
+    (* rev's toList equals List.rev of toList. *)
+    val () =
+      Harness.check "prop: toList (rev d) = List.rev (toList d)"
+        (case Check.quickCheck
+                (Check.forAll genList showIntList
+                   (fn xs => D.toList (D.rev (D.fromList xs)) = List.rev xs)) of
+             Check.Passed _ => true
+           | Check.Failed _ => false)
   in
     Harness.run ()
   end
