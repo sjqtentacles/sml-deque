@@ -284,6 +284,20 @@ fun run () =
              Check.Passed _ => true
            | Check.Failed _ => false)
 
+    (* map applies its function front to back, across both internal lists. *)
+    fun visits d =
+        let val seen = ref ([] : int list)
+        in (D.map (fn x => (seen := x :: !seen; x)) d; List.rev (!seen)) end
+    val () = check "map visits pushBack-built deque front to back"
+                   (visits (D.pushBack (3, D.pushBack (2, D.pushBack (1, D.empty)))) = [1,2,3])
+    val () = check "map visits both ends front to back"
+                   (visits (D.pushBack (5, D.pushBack (4,
+                              D.pushFront (1, D.pushFront (2, D.fromList [3]))))) = [1,2,3,4,5])
+    val () = check "map raises the frontmost element's exception"
+                   ((D.map (fn x => raise Fail (Int.toString x))
+                           (D.pushBack (2, D.pushBack (1, D.empty))); false)
+                    handle Fail s => s = "1")
+
     (* append's toList equals the concatenation of the two toLists. *)
     val () =
       Harness.check "prop: toList (append a b) = toList a @ toList b"
