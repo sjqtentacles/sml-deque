@@ -113,7 +113,12 @@ struct
             | go (k, _ :: xs) = go (k - 1, xs)
         in go (i, toList d) end
 
-  fun map g (f, fn_, b, bn) = (List.map g f, fn_, List.map g b, bn)
+  (* b is stored back to front, so reverse it to apply g in logical order. *)
+  fun map g (f, fn_, b, bn) =
+      let
+        val f' = List.map g f
+        val b' = List.rev (List.map g (List.rev b))
+      in (f', fn_, b', bn) end
 
   fun app g d = List.app g (toList d)
 
